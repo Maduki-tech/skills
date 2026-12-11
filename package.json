@@ -1,0 +1,15 @@
+{
+  "name": "maduki-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal collection of Agent Skills.",
+  "keywords": [
+    "pi-package",
+    "agent-skills"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}
