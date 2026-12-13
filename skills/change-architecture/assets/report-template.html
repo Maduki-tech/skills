@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Change Architecture Report</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #131720;
+      --surface-2: #191f2b;
+      --surface-hover: #1e2533;
+      --border: #262f3f;
+      --border-strong: #3a465c;
+      --text: #edf1f7;
+      --muted: #9aa5b5;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.10);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.11);
+      --green-border: rgba(52, 211, 153, 0.35);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.36);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.11);
+      --red-border: rgba(248, 113, 113, 0.35);
+      --blue: #60a5fa;
+      --blue-bg: rgba(96, 165, 250, 0.11);
+      --blue-border: rgba(96, 165, 250, 0.35);
+      --scrim: rgba(8, 11, 16, 0.88);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8f9fb;
+        --surface: #ffffff;
+        --surface-2: #f2f4f7;
+        --surface-hover: #eef1f5;
+        --border: #e2e6ec;
+        --border-strong: #c5ccd6;
+        --text: #111827;
+        --muted: #4b5563;
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.06);
+        --accent-border: rgba(37, 99, 235, 0.24);
+        --green: #15803d;
+        --green-bg: rgba(21, 128, 61, 0.09);
+        --green-border: rgba(21, 128, 61, 0.30);
+        --amber: #b45309;
+        --amber-bg: rgba(180, 83, 9, 0.09);
+        --amber-border: rgba(180, 83, 9, 0.30);
+        --red: #dc2626;
+        --red-bg: rgba(220, 38, 38, 0.08);
+        --red-border: rgba(220, 38, 38, 0.28);
+        --blue: #2563eb;
+        --blue-bg: rgba(37, 99, 235, 0.09);
+        --blue-border: rgba(37, 99, 235, 0.30);
+        --scrim: rgba(15, 23, 42, 0.72);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scrollbar-color: var(--border-strong) transparent;
+      scrollbar-width: thin;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-underline-offset: 3px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    /* Header */
+    .report-header {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    .repo-meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      padding: 3px 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .summary {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 68ch;
+    }
+
+    /* Compact summary bar */
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      margin: 0;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px 0;
+    }
+
+    .metric-cell {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      padding: 2px 24px 2px 0;
+      margin-right: 24px;
+      border-right: 1px solid var(--border);
+      min-width: 104px;
+    }
+
+    .metric-cell:last-child {
+      border-right: none;
+      margin-right: 0;
+      padding-right: 0;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .risk-low { color: var(--green); }
+    .risk-medium { color: var(--amber); }
+    .risk-high { color: var(--red); }
+
+    @media (max-width: 680px) {
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 16px;
+      }
+      .metric-cell {
+        border-right: none;
+        margin-right: 0;
+        padding-right: 0;
+      }
+    }
+
+    /* Sections */
+    section {
+      margin-top: 40px;
+    }
+
+    h2 {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 14px;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .layout-toggle {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .layout-toggle button,
+    .icon-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .layout-toggle button:hover,
+    .icon-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .layout-toggle button.active {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      border-color: var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 11px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    /* Legend */
+    .diagram-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2.5px;
+      border: 1.5px solid transparent;
+    }
+
+    .legend-added { background: var(--green-bg); border-color: var(--green); }
+    .legend-rewired { background: var(--blue-bg); border-color: var(--blue); }
+    .legend-removed { background: var(--red-bg); border-color: var(--red); border-style: dashed; }
+    .legend-unchanged { background: var(--surface-2); border-color: var(--border-strong); }
+    .legend-warning { background: var(--amber-bg); border-color: var(--amber); }
+
+    /* Unified Diff Graph */
+    .graph-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .graph-canvas-wrap {
+      position: relative;
+      background: var(--surface-2);
+      padding: 18px;
+      overflow-x: auto;
+    }
+
+    .diff-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .svg-layer-bg {
+      fill: var(--surface);
+      fill-opacity: 0.6;
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .svg-layer-rule {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .svg-layer-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      fill: var(--muted);
+    }
+
+    .svg-edge {
+      fill: none;
+      stroke-width: 1.75;
+      transition: opacity 0.18s ease, stroke-width 0.14s ease;
+    }
+
+    .svg-edge.edge-unchanged { stroke: var(--muted); stroke-opacity: 0.55; }
+    .svg-edge.edge-added { stroke: var(--green); }
+    .svg-edge.edge-removed { stroke: var(--red); stroke-dasharray: 5 4; }
+
+    .svg-edge-label-bg {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1;
+      rx: 4;
+    }
+
+    .svg-edge-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      fill: var(--muted);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .svg-edge-group {
+      transition: opacity 0.18s ease;
+    }
+
+    .svg-edge-group.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .svg-edge-group.is-dim {
+      opacity: 0.14;
+    }
+
+    .svg-edge-group.is-highlight .svg-edge {
+      stroke-width: 2.5;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+      outline: none;
+    }
+
+    .svg-node.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .svg-node.is-dim {
+      opacity: 0.24;
+    }
+
+    .svg-node rect.node-box {
+      fill: var(--surface);
+      stroke-width: 1.5;
+      rx: 8;
+      transition: stroke-width 0.14s ease;
+    }
+
+    .svg-node.status-added rect.node-box { stroke: var(--green); }
+    .svg-node.status-rewired rect.node-box { stroke: var(--blue); }
+    .svg-node.status-removed rect.node-box { stroke: var(--red); stroke-dasharray: 5 3; }
+    .svg-node.status-unchanged rect.node-box { stroke: var(--border-strong); }
+    .svg-node.status-warning rect.node-box { stroke: var(--amber); }
+
+    .svg-node.is-selected rect.node-box,
+    .svg-node:focus-visible rect.node-box {
+      stroke-width: 2.5;
+    }
+
+    .svg-node text.node-name {
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--text);
+    }
+
+    .svg-node.status-removed text.node-name {
+      text-decoration: line-through;
+      fill: var(--muted);
+    }
+
+    .svg-node text.node-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      fill: var(--muted);
+    }
+
+    .svg-node text.node-pill {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    /* Inspector */
+    .inspector-bar {
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      background: var(--surface);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.25fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .inspector-grid { grid-template-columns: 1fr; }
+    }
+
+    .inspector-empty {
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .inspector-mode-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    .inspector-col-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .inspector-path {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .inspector-text {
+      font-size: 13px;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .inspector-text-muted {
+      color: var(--muted);
+    }
+
+    .inspector-text-spaced {
+      margin-top: 6px;
+    }
+
+    .edge-delta-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .edge-delta-added { color: var(--green); }
+    .edge-delta-removed { color: var(--red); }
+    .edge-delta-rewired { color: var(--blue); }
+
+    /* Fullscreen zoom/pan lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: var(--scrim);
+      display: none;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 10px 14px;
+    }
+
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lightbox-zoom-label {
+      min-width: 52px;
+      text-align: center;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .lightbox-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .lightbox-viewport.dragging {
+      cursor: grabbing;
+    }
+
+    .lightbox-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .lightbox-footer-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      pointer-events: none;
+    }
+
+    /* Tables */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    .components-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .components-table th,
+    .components-table td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .components-table th {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-2);
+      white-space: nowrap;
+    }
+
+    .components-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .components-table tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    .components-table tbody tr.row-selected {
+      background: var(--blue-bg);
+    }
+
+    .components-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .components-table tr.row-unchanged {
+      opacity: 0.64;
+    }
+
+    .components-table tr.row-unchanged:hover,
+    .components-table tr.row-unchanged.row-selected {
+      opacity: 1;
+    }
+
+    .components-table tr.hidden {
+      display: none;
+    }
+
+    .comp-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .comp-path {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-added { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+    .badge-rewired, .badge-modified { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-border); }
+    .badge-removed { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+    .badge-unchanged { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+    .badge-warning { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+
+    /* Tradeoffs: single 2x2 architectural ledger, no nested cards or top stripes */
+    .tradeoffs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .tradeoff-quadrant {
+      padding: 20px 22px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tradeoff-quadrant:nth-child(2n) {
+      border-right: none;
+    }
+
+    .tradeoff-quadrant:nth-last-child(-n + 2) {
+      border-bottom: none;
+    }
+
+    @media (max-width: 800px) {
+      .tradeoffs { grid-template-columns: 1fr; }
+      .tradeoff-quadrant {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .tradeoff-quadrant:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .tradeoff-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-blue { background: var(--blue); }
+    .dot-red { background: var(--red); }
+
+    .tradeoff-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tradeoff-list li {
+      border-top: 1px solid var(--border);
+    }
+
+    .tradeoff-list li:first-child {
+      border-top: none;
+    }
+
+    .tradeoff-item summary {
+      list-style: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 0;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      transition: color 0.12s ease;
+    }
+
+    .tradeoff-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .tradeoff-item summary:hover {
+      color: var(--accent);
+    }
+
+    .tradeoff-chevron {
+      width: 14px;
+      height: 14px;
+      margin-top: 3px;
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: transform 0.16s ease;
+    }
+
+    .tradeoff-item[open] .tradeoff-chevron {
+      transform: rotate(90deg);
+    }
+
+    .tradeoff-detail {
+      padding: 0 0 12px 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .tradeoff-static {
+      padding: 10px 0;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .tradeoff-empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px 0;
+    }
+
+    /* Migration path & Open decisions */
+    .split-bottom {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      .split-bottom { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .panel h2 {
+      margin-bottom: 14px;
+    }
+
+    .migration-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .migration-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .migration-list li:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .migration-list li:last-child {
+      padding-bottom: 2px;
+    }
+
+    .step-index {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 20px;
+    }
+
+    .decision-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .decision-list li {
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .decision-list li:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .decision-list li:last-child {
+      padding-bottom: 2px;
+    }
+
+    .decision-question {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .decision-options {
+      display: block;
+      padding-left: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Recommendation */
+    .recommendation {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .recommendation h2 {
+      font-size: 14px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .recommendation p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.6;
+      max-width: 72ch;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app"></div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded architecture diff graph">
+    <div class="lightbox-bar">
+      <div class="layout-toggle" id="lightbox-mode" role="group" aria-label="Lightbox graph mode">
+        <button type="button" class="active" data-mode="diff">Diff</button>
+        <button type="button" data-mode="before">Before</button>
+        <button type="button" data-mode="after">After</button>
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" class="icon-btn" id="zoom-out" title="Zoom out (-)" aria-label="Zoom out">-</button>
+        <span class="lightbox-zoom-label" id="zoom-label">100%</span>
+        <button type="button" class="icon-btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+        <button type="button" class="icon-btn" id="zoom-fit" title="Fit to screen (0)">Fit</button>
+        <button type="button" class="icon-btn" id="zoom-reset" title="Actual size (100%)">100%</button>
+        <button type="button" class="icon-btn" id="lightbox-close" title="Close (Esc)">Close</button>
+      </div>
+    </div>
+    <div class="lightbox-viewport" id="lightbox-viewport">
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+      <div class="lightbox-footer-hint">Scroll to zoom, drag to pan, double-click to toggle zoom, Esc to close</div>
+    </div>
+  </div>
+
+  <script>
+    const REPORT = __REPORT_DATA__;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatInlineCode(str) {
+      return escapeHtml(str).replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+
+    function normalizeStatus(status) {
+      const key = String(status || "unchanged").toLowerCase();
+      if (key === "added" || key === "new") return "added";
+      if (key === "removed" || key === "deleted") return "removed";
+      if (key === "rewired" || key === "modified" || key === "changed") return "rewired";
+      if (key === "warning" || key === "caution" || key === "constraint") return "warning";
+      return "unchanged";
+    }
+
+    function statusDisplay(status) {
+      const s = normalizeStatus(status);
+      if (s === "warning") return "Constraint";
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function badgeClass(status) {
+      return "badge-" + normalizeStatus(status);
+    }
+
+    function riskClass(risk) {
+      const key = String(risk || "medium").toLowerCase();
+      if (key === "low" || key === "easy") return "risk-low";
+      if (key === "high" || key === "hard") return "risk-high";
+      return "risk-medium";
+    }
+
+    function truncateText(str, maxLen) {
+      const s = String(str || "");
+      return s.length > maxLen ? s.slice(0, maxLen - 1) + "..." : s;
+    }
+
+    const chevronSvg = `<svg class="tradeoff-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+    function renderTradeoffList(items) {
+      if (!items || !items.length) {
+        return `<li class="tradeoff-empty">None noted.</li>`;
+      }
+      return items.map(item => {
+        if (!item.detail) {
+          return `<li><div class="tradeoff-static">${formatInlineCode(item.title)}</div></li>`;
+        }
+        return `
+          <li>
+            <details class="tradeoff-item">
+              <summary>${chevronSvg}<span>${formatInlineCode(item.title)}</span></summary>
+              <div class="tradeoff-detail">${formatInlineCode(item.detail)}</div>
+            </details>
+          </li>
+        `;
+      }).join("");
+    }
+
+    const components = REPORT.components || [];
+    const componentByName = Object.fromEntries(components.map(c => [c.name, c]));
+    const hasSplitChangeImpact = components.some(c => c.change || c.impact);
+    const counts = {
+      affected: components.filter(c => normalizeStatus(c.status) !== "unchanged").length,
+      unchanged: components.filter(c => normalizeStatus(c.status) === "unchanged").length,
+      added: components.filter(c => normalizeStatus(c.status) === "added").length,
+      rewired: components.filter(c => normalizeStatus(c.status) === "rewired").length,
+      removed: components.filter(c => normalizeStatus(c.status) === "removed").length,
+    };
+
+    document.title = `${REPORT.title || "Change Architecture"} | Architecture Impact`;
+
+    document.getElementById("app").innerHTML = `
+      <header class="report-header">
+        <div class="header-top">
+          <h1>${escapeHtml(REPORT.title || "Proposed Architecture Change")}</h1>
+          ${REPORT.repo ? `<span class="repo-meta">${escapeHtml(REPORT.repo)}</span>` : ""}
+        </div>
+        ${REPORT.summary ? `<p class="summary">${formatInlineCode(REPORT.summary)}</p>` : ""}
+      </header>
+
+      <dl class="summary-strip" aria-label="Impact summary">
+        <div class="metric-cell">
+          <dt class="metric-label">Impact risk</dt>
+          <dd class="metric-value ${riskClass(REPORT.risk)}" style="margin:0;">${escapeHtml(REPORT.risk || "Medium")}</dd>
+        </div>
+        ${REPORT.reversibility ? `
+          <div class="metric-cell">
+            <dt class="metric-label">Reversibility</dt>
+            <dd class="metric-value ${riskClass(REPORT.reversibility)}" style="margin:0;">${escapeHtml(REPORT.reversibility)}</dd>
+          </div>
+        ` : ""}
+        <div class="metric-cell">
+          <dt class="metric-label">Affected</dt>
+          <dd class="metric-value" style="margin:0;">${counts.affected}</dd>
+        </div>
+        <div class="metric-cell">
+          <dt class="metric-label">Added</dt>
+          <dd class="metric-value" style="margin:0;">${counts.added}</dd>
+        </div>
+        <div class="metric-cell">
+          <dt class="metric-label">Rewired</dt>
+          <dd class="metric-value" style="margin:0;">${counts.rewired}</dd>
+        </div>
+        <div class="metric-cell">
+          <dt class="metric-label">Removed</dt>
+          <dd class="metric-value" style="margin:0;">${counts.removed}</dd>
+        </div>
+      </dl>
+
+      <section>
+        <div class="section-header">
+          <h2>Architecture diff</h2>
+          <div class="header-controls">
+            <div class="layout-toggle" id="graph-mode" role="group" aria-label="Graph view mode">
+              <button type="button" class="active" data-mode="diff">Diff</button>
+              <button type="button" data-mode="before">Before</button>
+              <button type="button" data-mode="after">After</button>
+            </div>
+            <button type="button" class="icon-btn" id="graph-expand" data-expand="diff">Expand</button>
+          </div>
+        </div>
+        <div class="diagram-legend" aria-label="Diagram color legend">
+          <span class="legend-item"><span class="legend-dot legend-added"></span>Added</span>
+          <span class="legend-item"><span class="legend-dot legend-rewired"></span>Rewired</span>
+          <span class="legend-item"><span class="legend-dot legend-removed"></span>Removed</span>
+          <span class="legend-item"><span class="legend-dot legend-unchanged"></span>Unchanged</span>
+          <span class="legend-item"><span class="legend-dot legend-warning"></span>Constraint</span>
+        </div>
+        <div class="graph-shell">
+          <div class="graph-canvas-wrap">
+            <svg class="diff-svg" id="diff-svg" aria-label="Unified architecture diff graph"></svg>
+          </div>
+          <div class="inspector-bar" id="graph-inspector"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2>Affected components</h2>
+          <div class="layout-toggle" role="group" aria-label="Filter components">
+            <button type="button" class="active" data-comp-filter="changed">Changed (${counts.affected})</button>
+            <button type="button" data-comp-filter="all">All (${components.length})</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="components-table">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Status</th>
+                <th>Current role</th>
+                ${hasSplitChangeImpact ? "<th>What changes</th><th>Impact</th>" : "<th>Change impact</th>"}
+              </tr>
+            </thead>
+            <tbody>
+              ${components.map(c => {
+                const isUnchanged = normalizeStatus(c.status) === "unchanged";
+                return `
+                <tr tabindex="0" class="${isUnchanged ? "row-unchanged hidden" : ""}" data-unchanged="${isUnchanged ? "true" : "false"}" data-comp-name="${escapeHtml(c.name)}">
+                  <td>
+                    <span class="comp-name">${escapeHtml(c.name)}</span>
+                    ${c.path ? `<span class="comp-path">${escapeHtml(c.path)}</span>` : ""}
+                  </td>
+                  <td><span class="badge ${badgeClass(c.status)}">${escapeHtml(statusDisplay(c.status))}</span></td>
+                  <td>${formatInlineCode(c.currentRole || "")}</td>
+                  ${hasSplitChangeImpact
+                    ? `<td>${formatInlineCode(c.change || "")}</td><td>${formatInlineCode(c.impact || "")}</td>`
+                    : `<td>${formatInlineCode(c.impact || c.change || "")}</td>`}
+                </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Tradeoff analysis</h2>
+        <div class="tradeoffs">
+          <div class="tradeoff-quadrant">
+            <h3 class="tradeoff-heading"><span class="status-dot dot-green" aria-hidden="true"></span>What you save</h3>
+            <ul class="tradeoff-list">${renderTradeoffList(REPORT.tradeoffs && REPORT.tradeoffs.save)}</ul>
+          </div>
+          <div class="tradeoff-quadrant">
+            <h3 class="tradeoff-heading"><span class="status-dot dot-amber" aria-hidden="true"></span>What you leave behind</h3>
+            <ul class="tradeoff-list">${renderTradeoffList(REPORT.tradeoffs && REPORT.tradeoffs.leaveBehind)}</ul>
+          </div>
+          <div class="tradeoff-quadrant">
+            <h3 class="tradeoff-heading"><span class="status-dot dot-blue" aria-hidden="true"></span>What gets better</h3>
+            <ul class="tradeoff-list">${renderTradeoffList(REPORT.tradeoffs && REPORT.tradeoffs.better)}</ul>
+          </div>
+          <div class="tradeoff-quadrant">
+            <h3 class="tradeoff-heading"><span class="status-dot dot-red" aria-hidden="true"></span>What gets worse</h3>
+            <ul class="tradeoff-list">${renderTradeoffList(REPORT.tradeoffs && REPORT.tradeoffs.worse)}</ul>
+          </div>
+        </div>
+      </section>
+
+      ${((REPORT.migrationSteps && REPORT.migrationSteps.length) || (REPORT.decisions && REPORT.decisions.length)) ? `
+        <section class="split-bottom">
+          ${REPORT.migrationSteps && REPORT.migrationSteps.length ? `
+            <div class="panel">
+              <h2>Migration path</h2>
+              <ol class="migration-list">
+                ${REPORT.migrationSteps.map((step, i) => `
+                  <li>
+                    <span class="step-index">${i + 1}.</span>
+                    <span>${formatInlineCode(step)}</span>
+                  </li>
+                `).join("")}
+              </ol>
+            </div>
+          ` : ""}
+          ${REPORT.decisions && REPORT.decisions.length ? `
+            <div class="panel">
+              <h2>Open decisions</h2>
+              <ul class="decision-list">
+                ${REPORT.decisions.map(d => `
+                  <li>
+                    <div class="decision-question"><span class="status-dot dot-amber" aria-hidden="true"></span><span>${formatInlineCode(d.question)}</span></div>
+                    ${d.options ? `<span class="decision-options">${formatInlineCode(d.options)}</span>` : ""}
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </section>
+      ` : ""}
+
+      ${REPORT.recommendation ? `
+        <section class="recommendation">
+          <h2>Recommendation</h2>
+          <p>${formatInlineCode(REPORT.recommendation)}</p>
+        </section>
+      ` : ""}
+    `;
+  </script>
+
+  <script>
+    (function () {
+      const graphData = REPORT.graph || { layers: [], nodes: [], edges: [] };
+      const rawNodes = graphData.nodes || [];
+      const rawEdges = graphData.edges || [];
+
+      const nodes = rawNodes.map(n => {
+        const comp = componentByName[n.id] || componentByName[n.label] || null;
+        const shortPath = comp && comp.path ? comp.path.split("/").slice(-1)[0] : "";
+        return {
+          id: n.id,
+          label: n.label || n.id,
+          layer: typeof n.layer === "number" ? n.layer : 0,
+          status: normalizeStatus(n.status || (comp && comp.status)),
+          sublabel: n.sublabel || shortPath || "",
+          comp
+        };
+      });
+
+      const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+      const edges = rawEdges
+        .filter(e => nodeById[e.from] && nodeById[e.to])
+        .map(e => ({
+          from: e.from,
+          to: e.to,
+          label: e.label || "",
+          status: normalizeStatus(e.status)
+        }));
+
+      const maxLayer = nodes.reduce((m, n) => Math.max(m, n.layer), 0);
+      const colCount = Math.max((graphData.layers || []).length, maxLayer + 1, 1);
+      const layerNames = Array.from({ length: colCount }, (_, i) =>
+        (graphData.layers && graphData.layers[i]) || `Layer ${i + 1}`
+      );
+
+      let currentMode = "diff";
+      let selectedId = null;
+
+      function buildGraphSvgMarkup(idPrefix) {
+        const padX = 24;
+        const padTop = 76;
+        const padBottom = 46;
+        const colW = 224;
+        const colGap = 116;
+        const nodeW = 196;
+        const nodeH = 68;
+        const rowGap = 32;
+
+        const byLayer = Array.from({ length: colCount }, () => []);
+        nodes.forEach(n => {
+          const idx = Math.max(0, Math.min(colCount - 1, n.layer));
+          byLayer[idx].push(n);
+        });
+
+        const maxRows = Math.max(1, ...byLayer.map(list => list.length));
+        const innerH = maxRows * nodeH + Math.max(0, maxRows - 1) * rowGap;
+        const svgW = padX * 2 + colCount * colW + Math.max(0, colCount - 1) * colGap;
+        const svgH = Math.max(340, padTop + innerH + padBottom + 24);
+        const colBgH = svgH - 28;
+
+        const pos = {};
+        const colBounds = Array.from({ length: colCount }, () => ({ minY: Infinity, maxY: -Infinity }));
+        byLayer.forEach((list, colIdx) => {
+          const colX = padX + colIdx * (colW + colGap);
+          const groupH = list.length * nodeH + Math.max(0, list.length - 1) * rowGap;
+          const startY = padTop + (svgH - padTop - padBottom - groupH) / 2;
+          list.forEach((n, rowIdx) => {
+            const y = startY + rowIdx * (nodeH + rowGap);
+            pos[n.id] = {
+              x: colX + (colW - nodeW) / 2,
+              y,
+              w: nodeW,
+              h: nodeH,
+              col: colIdx
+            };
+            colBounds[colIdx].minY = Math.min(colBounds[colIdx].minY, y);
+            colBounds[colIdx].maxY = Math.max(colBounds[colIdx].maxY, y + nodeH);
+          });
+        });
+
+        const pairCounts = {};
+        edges.forEach(e => {
+          const key = [e.from, e.to].sort().join("::");
+          pairCounts[key] = (pairCounts[key] || 0) + 1;
+        });
+        const pairSeen = {};
+
+        const defs = `
+          <defs>
+            <marker id="${idPrefix}-arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)" />
+            </marker>
+            <marker id="${idPrefix}-arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)" />
+            </marker>
+            <marker id="${idPrefix}-arr-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+        `;
+
+        const layersMarkup = layerNames.map((name, i) => {
+          const x = padX + i * (colW + colGap);
+          return `
+            <rect class="svg-layer-bg" x="${x}" y="14" width="${colW}" height="${colBgH}" rx="10" />
+            <line class="svg-layer-rule" x1="${x}" y1="46" x2="${x + colW}" y2="46" />
+            <text class="svg-layer-label" x="${x + 14}" y="34">${escapeHtml(truncateText(name, 24))}</text>
+          `;
+        }).join("");
+
+        let skipTopLane = 0;
+        let skipBottomLane = 0;
+
+        const edgesMarkup = edges.map((e, idx) => {
+          const a = pos[e.from];
+          const b = pos[e.to];
+          const pairKey = [e.from, e.to].sort().join("::");
+          const totalForPair = pairCounts[pairKey] || 1;
+          const slot = pairSeen[pairKey] || 0;
+          pairSeen[pairKey] = slot + 1;
+          const parallelOffset = totalForPair > 1 ? (slot - (totalForPair - 1) / 2) * 28 : 0;
+
+          let pathD = "";
+          let midX = 0;
+          let midY = 0;
+
+          if (a.col === b.col) {
+            const x = a.x + a.w;
+            const y1 = a.y + a.h / 2;
+            const y2 = b.y + b.h / 2;
+            const bulge = 46 + Math.abs(parallelOffset);
+            pathD = `M ${x} ${y1} C ${x + bulge} ${y1}, ${x + bulge} ${y2}, ${x} ${y2}`;
+            midX = x + bulge * 0.75;
+            midY = (y1 + y2) / 2;
+          } else {
+            const forward = b.col > a.col;
+            const x1 = forward ? a.x + a.w : a.x;
+            const y1 = a.y + a.h / 2;
+            const x2 = forward ? b.x : b.x + b.w;
+            const y2 = b.y + b.h / 2;
+            const colSpan = Math.abs(b.col - a.col);
+
+            if (colSpan > 1) {
+              // Route around occupied intermediate columns so edges do not slice through nodes
+              const minCol = Math.min(a.col, b.col) + 1;
+              const maxCol = Math.max(a.col, b.col) - 1;
+              let obsMinY = Infinity;
+              let obsMaxY = -Infinity;
+              for (let c = minCol; c <= maxCol; c += 1) {
+                if (colBounds[c].minY < obsMinY) obsMinY = colBounds[c].minY;
+                if (colBounds[c].maxY > obsMaxY) obsMaxY = colBounds[c].maxY;
+              }
+
+              const avgY = (y1 + y2) / 2;
+              const hasObstacle = obsMinY !== Infinity && avgY >= obsMinY - 12 && avgY <= obsMaxY + 12;
+
+              if (hasObstacle) {
+                const distTop = Math.abs(avgY - obsMinY);
+                const distBottom = Math.abs(obsMaxY - avgY);
+                let laneY;
+                if (distTop <= distBottom) {
+                  laneY = Math.max(58, obsMinY - 28 - skipTopLane * 22);
+                  skipTopLane += 1;
+                } else {
+                  laneY = Math.min(svgH - 26, obsMaxY + 28 + skipBottomLane * 22);
+                  skipBottomLane += 1;
+                }
+                const c1x = x1 + (x2 - x1) * 0.25;
+                const c2x = x1 + (x2 - x1) * 0.75;
+                pathD = `M ${x1} ${y1} C ${c1x} ${laneY}, ${c2x} ${laneY}, ${x2} ${y2}`;
+                midX = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+                midY = 0.125 * y1 + 0.375 * laneY + 0.375 * laneY + 0.125 * y2;
+              } else {
+                const dx = Math.max(56, Math.abs(x2 - x1) * 0.42);
+                const c1x = forward ? x1 + dx : x1 - dx;
+                const c2x = forward ? x2 - dx : x2 + dx;
+                const c1y = y1 + parallelOffset;
+                const c2y = y2 + parallelOffset;
+                pathD = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+                midX = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+                midY = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+              }
+            } else {
+              const dx = Math.max(46, Math.abs(x2 - x1) * 0.45);
+              const c1x = forward ? x1 + dx : x1 - dx;
+              const c2x = forward ? x2 - dx : x2 + dx;
+              const c1y = y1 + parallelOffset;
+              const c2y = y2 + parallelOffset;
+              pathD = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+              midX = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+              midY = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+            }
+          }
+
+          const marker = e.status === "added"
+            ? `${idPrefix}-arr-green`
+            : e.status === "removed"
+              ? `${idPrefix}-arr-red`
+              : `${idPrefix}-arr-muted`;
+          const shortLabel = truncateText(e.label, 18);
+          const labelW = shortLabel ? Math.max(44, shortLabel.length * 6.1 + 14) : 0;
+
+          return `
+            <g class="svg-edge-group" data-edge-idx="${idx}" data-from="${escapeHtml(e.from)}" data-to="${escapeHtml(e.to)}" data-status="${e.status}">
+              <path class="svg-edge edge-${e.status}" d="${pathD}" marker-end="url(#${marker})" />
+              ${shortLabel ? `
+                <rect class="svg-edge-label-bg" x="${midX - labelW / 2}" y="${midY - 9}" width="${labelW}" height="18" />
+                <text class="svg-edge-label" x="${midX}" y="${midY}">${escapeHtml(shortLabel)}</text>
+              ` : ""}
+            </g>
+          `;
+        }).join("");
+
+        const pillColor = {
+          added: "var(--green)",
+          rewired: "var(--blue)",
+          removed: "var(--red)",
+          unchanged: "var(--muted)",
+          warning: "var(--amber)"
+        };
+
+        const nodesMarkup = nodes.map(n => {
+          const p = pos[n.id];
+          return `
+            <g class="svg-node status-${n.status}" tabindex="0" role="button" aria-label="${escapeHtml(n.label)}, ${statusDisplay(n.status)}" data-node-id="${escapeHtml(n.id)}" data-status="${n.status}" transform="translate(${p.x}, ${p.y})">
+              <rect class="node-box" width="${p.w}" height="${p.h}" />
+              <text class="node-name" x="12" y="24">${escapeHtml(truncateText(n.label, 22))}</text>
+              <text class="node-sub" x="12" y="42">${escapeHtml(truncateText(n.sublabel, 26))}</text>
+              <circle cx="15" cy="55" r="3" fill="${pillColor[n.status]}" />
+              <text class="node-pill" x="23" y="58.5" fill="${pillColor[n.status]}">${statusDisplay(n.status)}</text>
+            </g>
+          `;
+        }).join("");
+
+        return {
+          width: svgW,
+          height: svgH,
+          markup: defs + layersMarkup + edgesMarkup + nodesMarkup
+        };
+      }
+
+      const mainSvg = document.getElementById("diff-svg");
+      const built = buildGraphSvgMarkup("main");
+      mainSvg.setAttribute("viewBox", `0 0 ${built.width} ${built.height}`);
+      mainSvg.style.minWidth = `${Math.min(built.width, 960)}px`;
+      mainSvg.innerHTML = built.markup;
+
+      function applyGraphState(svgEl) {
+        function nodeVisible(status) {
+          if (currentMode === "before") return status !== "added";
+          if (currentMode === "after") return status !== "removed";
+          return true;
+        }
+        function edgeVisible(status) {
+          if (currentMode === "before") return status !== "added";
+          if (currentMode === "after") return status !== "removed";
+          return true;
+        }
+
+        const connected = new Set();
+        if (selectedId) {
+          connected.add(selectedId);
+          edges.forEach(e => {
+            if (!edgeVisible(e.status)) return;
+            if (e.from === selectedId) connected.add(e.to);
+            if (e.to === selectedId) connected.add(e.from);
+          });
+        }
+
+        svgEl.querySelectorAll(".svg-node").forEach(el => {
+          const id = el.dataset.nodeId;
+          const vis = nodeVisible(el.dataset.status);
+          el.classList.toggle("is-hidden", !vis);
+          el.classList.toggle("is-selected", selectedId === id);
+          el.classList.toggle("is-dim", Boolean(selectedId && vis && !connected.has(id)));
+        });
+
+        svgEl.querySelectorAll(".svg-edge-group").forEach(el => {
+          const vis = edgeVisible(el.dataset.status);
+          const touches = selectedId && (el.dataset.from === selectedId || el.dataset.to === selectedId);
+          el.classList.toggle("is-hidden", !vis);
+          el.classList.toggle("is-highlight", Boolean(vis && touches));
+          el.classList.toggle("is-dim", Boolean(selectedId && vis && !touches));
+        });
+      }
+
+      function renderInspector() {
+        const inspector = document.getElementById("graph-inspector");
+        if (!selectedId || !nodeById[selectedId]) {
+          inspector.innerHTML = `
+            <div class="inspector-empty">
+              <span>Select any node in the graph or row in the table to isolate its connections.</span>
+              <span class="inspector-mode-tag">View: ${currentMode.toUpperCase()}</span>
+            </div>
+          `;
+          return;
+        }
+
+        const n = nodeById[selectedId];
+        const comp = n.comp || {};
+        const changedEdges = edges.filter(
+          e => (e.from === n.id || e.to === n.id) && e.status !== "unchanged"
+        );
+
+        inspector.innerHTML = `
+          <div class="inspector-grid">
+            <div>
+              <div class="inspector-title">
+                <span>${escapeHtml(n.label)}</span>
+                <span class="badge ${badgeClass(n.status)}">${statusDisplay(n.status)}</span>
+              </div>
+              ${comp.path || n.sublabel ? `<div class="inspector-path">${escapeHtml(comp.path || n.sublabel)}</div>` : ""}
+              ${comp.impact ? `<p class="inspector-text inspector-text-muted inspector-text-spaced">${formatInlineCode(comp.impact)}</p>` : ""}
+            </div>
+            <div>
+              <div class="inspector-col-label">Before &rarr; After</div>
+              ${comp.currentRole ? `<p class="inspector-text" style="margin-bottom:6px;"><strong>Before:</strong> ${formatInlineCode(comp.currentRole)}</p>` : ""}
+              ${comp.change ? `<p class="inspector-text"><strong>Change:</strong> ${formatInlineCode(comp.change)}</p>` : ""}
+              ${!comp.currentRole && !comp.change ? `<p class="inspector-text inspector-text-muted">No additional component details.</p>` : ""}
+            </div>
+            <div>
+              <div class="inspector-col-label">Connection delta</div>
+              ${changedEdges.length ? `
+                <ul class="edge-delta-list">
+                  ${changedEdges.map(e => {
+                    const prefix = e.status === "added" ? "+" : e.status === "removed" ? "-" : "~";
+                    return `<li class="edge-delta-${e.status}">${prefix} ${escapeHtml(e.from)} &rarr; ${escapeHtml(e.to)}${e.label ? " (" + escapeHtml(e.label) + ")" : ""}</li>`;
+                  }).join("")}
+                </ul>
+              ` : `<p class="inspector-text inspector-text-muted">No connection changes.</p>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function highlightComponent(name, scrollToTable) {
+        selectedId = selectedId === name ? null : name;
+        syncAllViews();
+
+        if (selectedId && scrollToTable) {
+          const row = document.querySelector(`tr[data-comp-name="${CSS.escape(selectedId)}"]`);
+          if (row) {
+            if (row.classList.contains("hidden")) {
+              setComponentFilter("all");
+            }
+            row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+      }
+
+      function syncAllViews() {
+        applyGraphState(mainSvg);
+        const lbSvg = document.querySelector("#lightbox-stage svg");
+        if (lbSvg) applyGraphState(lbSvg);
+        renderInspector();
+
+        document.querySelectorAll("#graph-mode button, #lightbox-mode button").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.mode === currentMode);
+        });
+
+        document.querySelectorAll("tbody tr[data-comp-name]").forEach(row => {
+          row.classList.toggle("row-selected", Boolean(selectedId && row.dataset.compName === selectedId));
+        });
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        syncAllViews();
+      }
+
+      function setComponentFilter(filter) {
+        document.querySelectorAll("[data-comp-filter]").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.compFilter === filter);
+        });
+        document.querySelectorAll("tbody tr[data-unchanged='true']").forEach(row => {
+          row.classList.toggle("hidden", filter !== "all");
+        });
+      }
+
+      function bindNodeInteraction(svgEl) {
+        svgEl.querySelectorAll(".svg-node").forEach(el => {
+          el.addEventListener("click", ev => {
+            ev.stopPropagation();
+            highlightComponent(el.dataset.nodeId, false);
+          });
+          el.addEventListener("keydown", ev => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              highlightComponent(el.dataset.nodeId, false);
+            }
+          });
+        });
+      }
+
+      bindNodeInteraction(mainSvg);
+
+      mainSvg.addEventListener("click", () => {
+        if (selectedId) {
+          selectedId = null;
+          syncAllViews();
+        }
+      });
+
+      document.querySelectorAll("tbody tr[data-comp-name]").forEach(row => {
+        const activateRow = () => {
+          const name = row.dataset.compName;
+          if (nodeById[name]) {
+            highlightComponent(name, false);
+          }
+        };
+        row.addEventListener("click", activateRow);
+        row.addEventListener("keydown", ev => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            activateRow();
+          }
+        });
+      });
+
+      document.querySelectorAll("#graph-mode button, #lightbox-mode button").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll("[data-comp-filter]").forEach(btn => {
+        btn.addEventListener("click", () => setComponentFilter(btn.dataset.compFilter));
+      });
+
+      // Fullscreen zoom/pan lightbox
+      const lightbox = document.getElementById("lightbox");
+      const viewport = document.getElementById("lightbox-viewport");
+      const stage = document.getElementById("lightbox-stage");
+      const zoomLabel = document.getElementById("zoom-label");
+      let scale = 1, tx = 0, ty = 0, dragging = false, startX = 0, startY = 0;
+
+      function applyTransform() {
+        stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function fitToViewport() {
+        const vw = viewport.clientWidth - 48;
+        const vh = viewport.clientHeight - 48;
+        scale = Math.min(vw / built.width, vh / built.height, 1.8);
+        scale = Math.max(0.25, scale);
+        tx = (viewport.clientWidth - built.width * scale) / 2;
+        ty = (viewport.clientHeight - built.height * scale) / 2;
+        applyTransform();
+      }
+
+      function openLightbox() {
+        const lbBuilt = buildGraphSvgMarkup("lb");
+        stage.innerHTML = `<svg class="diff-svg" width="${lbBuilt.width}" height="${lbBuilt.height}" viewBox="0 0 ${lbBuilt.width} ${lbBuilt.height}">${lbBuilt.markup}</svg>`;
+        const lbSvg = stage.querySelector("svg");
+        bindNodeInteraction(lbSvg);
+        applyGraphState(lbSvg);
+        lightbox.classList.add("open");
+        requestAnimationFrame(fitToViewport);
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+      }
+
+      function zoomBy(factor, cx, cy) {
+        const next = Math.min(4, Math.max(0.25, scale * factor));
+        const ratio = next / scale;
+        tx = cx - (cx - tx) * ratio;
+        ty = cy - (cy - ty) * ratio;
+        scale = next;
+        applyTransform();
+      }
+
+      document.getElementById("graph-expand").addEventListener("click", openLightbox);
+      document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
+      document.getElementById("zoom-in").addEventListener("click", () => zoomBy(1.25, viewport.clientWidth / 2, viewport.clientHeight / 2));
+      document.getElementById("zoom-out").addEventListener("click", () => zoomBy(0.8, viewport.clientWidth / 2, viewport.clientHeight / 2));
+      document.getElementById("zoom-fit").addEventListener("click", fitToViewport);
+      document.getElementById("zoom-reset").addEventListener("click", () => {
+        scale = 1;
+        tx = (viewport.clientWidth - built.width) / 2;
+        ty = (viewport.clientHeight - built.height) / 2;
+        applyTransform();
+      });
+
+      viewport.addEventListener("wheel", ev => {
+        ev.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        zoomBy(ev.deltaY < 0 ? 1.12 : 0.89, ev.clientX - rect.left, ev.clientY - rect.top);
+      }, { passive: false });
+
+      viewport.addEventListener("pointerdown", ev => {
+        if (ev.target.closest(".svg-node")) return;
+        dragging = true;
+        startX = ev.clientX - tx;
+        startY = ev.clientY - ty;
+        viewport.classList.add("dragging");
+        viewport.setPointerCapture(ev.pointerId);
+      });
+
+      viewport.addEventListener("pointermove", ev => {
+        if (!dragging) return;
+        tx = ev.clientX - startX;
+        ty = ev.clientY - startY;
+        applyTransform();
+      });
+
+      viewport.addEventListener("pointerup", () => {
+        dragging = false;
+        viewport.classList.remove("dragging");
+      });
+
+      viewport.addEventListener("dblclick", ev => {
+        const rect = viewport.getBoundingClientRect();
+        if (Math.abs(scale - 1) < 0.08) {
+          zoomBy(1.75, ev.clientX - rect.left, ev.clientY - rect.top);
+        } else {
+          fitToViewport();
+        }
+      });
+
+      document.addEventListener("keydown", ev => {
+        if (!lightbox.classList.contains("open")) return;
+        if (ev.key === "Escape") closeLightbox();
+        else if (ev.key === "+" || ev.key === "=") zoomBy(1.25, viewport.clientWidth / 2, viewport.clientHeight / 2);
+        else if (ev.key === "-") zoomBy(0.8, viewport.clientWidth / 2, viewport.clientHeight / 2);
+        else if (ev.key === "0") fitToViewport();
+      });
+
+      syncAllViews();
+    })();
+  </script>
+</body>
+</html>

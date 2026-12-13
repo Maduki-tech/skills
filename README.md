@@ -22,6 +22,10 @@ Install directly as a Pi package:
 pi install https://github.com/Maduki-tech/skills
 ```
 
+## Skills
+
+- `change-architecture`: Inspects affected classes, callers, tests, and contracts for a proposed architectural change, renders an interactive HTML impact report, generates a Red-Green TDD Markdown execution plan once approved, and produces a visual HTML verification report with Red-to-Green proof after execution.
+
 ## Structure
 
 Each skill lives in its own directory under `skills/` with a `SKILL.md` file:
